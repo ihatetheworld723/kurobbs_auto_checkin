@@ -88,7 +88,9 @@ class KurobbsClient:
     def get_forum_list(self) -> Response:
         """Perform the get_forum_list operation."""
         user_game_list = self.get_user_game_list(3)
-        gameId = user_game_list[0].get("gameId", 2)
+        if not user_game_list:
+            user_game_list = self.get_user_game_list(2)
+        gameId = (user_game_list[0].get("gameId", 2) if user_game_list else 2)
         forumId = 2 if gameId == 2 else 9
         data = {
             "forumId": forumId,
@@ -190,15 +192,18 @@ class KurobbsClient:
     def checkin(self) -> Response:
         """Perform the check-in operation."""
         user_game_list = self.get_user_game_list(3)
+        if not user_game_list:
+            user_game_list = self.get_user_game_list(2)
 
         # 获取北京时间（UTC+8）
         beijing_tz = ZoneInfo('Asia/Shanghai')
         beijing_time = datetime.now(beijing_tz)
+        first_role = user_game_list[0] if user_game_list else {}
         data = {
-            "gameId": user_game_list[0].get("gameId", 2),
-            "serverId": user_game_list[0].get("serverId", None),
-            "roleId": user_game_list[0].get("roleId", 0),
-            "userId": user_game_list[0].get("userId", 0),
+            "gameId": first_role.get("gameId", 2),
+            "serverId": first_role.get("serverId", None),
+            "roleId": first_role.get("roleId", 0),
+            "userId": first_role.get("userId", 0),
             "reqMonth": f"{beijing_time.month:02d}",
         }
         return self.make_request(self.SIGN_URL, data)
